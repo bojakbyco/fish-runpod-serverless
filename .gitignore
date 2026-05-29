@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+dist/
+build/
+*.egg-info/
+.env
+.env.*
+models/
+checkpoints/
+output/
+*.wav
+*.mp3
+*.opus
+*.pcm
