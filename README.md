@@ -60,11 +60,78 @@ That last step does **not** de-allocate the whole RunPod pod by itself, but it d
 Create a venv and run tests:
 
 ```bash
-python3 -m venv .venv
+uv venv --clear .venv
 source .venv/bin/activate
-pip install -e .[dev]
+uv pip install -e .[dev]
 pytest
 ```
+
+## Running Fish locally on your own PC
+
+For your RTX 5070 Ti specifically, there is one important constraint:
+
+- NVIDIA lists the **RTX 5070 Ti with 16 GB VRAM**
+- Fish Audio's install docs recommend **24 GB GPU memory** for inference
+
+So you can absolutely **try Fish locally on your PC**, but for **S2-Pro** you should treat a 5070 Ti as **borderline / likely too small for the full happy path**. The safest expectation is:
+
+- local testing: **yes**
+- full S2-Pro production comfort: **not guaranteed**
+- if you hit OOM locally, keep local use for experiments and use RunPod for full inference
+
+### Best local-first approach
+
+Use the **official upstream Fish project** locally, and use this repo mainly for the RunPod wrapper.
+
+Upstream local server path:
+
+```bash
+git clone https://github.com/fishaudio/fish-speech.git
+cd fish-speech
+```
+
+Fish docs show these local server options:
+
+```bash
+# API server via docker compose
+docker compose --profile server up
+
+# Or with compile enabled
+COMPILE=1 docker compose --profile server up
+```
+
+Default local API:
+- `http://localhost:8080/v1/health`
+- `http://localhost:8080/v1/tts`
+
+### Lower-risk settings for a 5070 Ti
+
+If you try local GPU inference on a 5070 Ti:
+
+1. start with the **API server**, not WebUI
+2. keep **workers=1**
+3. prefer **half precision** (`--half`) when starting manually
+4. try **without compile first** if compile adds instability on your machine
+5. expect the full S2-Pro model to possibly OOM on 16 GB VRAM
+
+Manual upstream server example from Fish docs:
+
+```bash
+python tools/api_server.py \
+  --llama-checkpoint-path checkpoints/s2-pro \
+  --decoder-checkpoint-path checkpoints/s2-pro/codec.pth \
+  --listen 0.0.0.0:8080 \
+  --workers 1 \
+  --half
+```
+
+### If local GPU memory is not enough
+
+You still have good fallback options:
+
+- run Fish locally only for setup/tests, and keep real generation on RunPod
+- try upstream CPU mode for non-realtime experiments
+- use this repo's RunPod wrapper as the production path
 
 ## Docker build
 
